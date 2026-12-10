@@ -5,10 +5,6 @@
   Szybki odtwarzacz dla Windows z wyszukiwaniem w wielu serwisach, bez irytujących reklam i z pięknym podsumowaniem roku.
 </p>
 
-<p align="center">
-  <img src="docs/screenshot-home.png" alt="Ekran główny BeatMesch" width="800">
-</p>
-
 ---
 
 ## ✨ Co potrafi
@@ -49,13 +45,6 @@ Pobierz `BeatMesch-Instalator-x.x.x.exe` z [strony wydań](../../releases) i uru
 
 Wymagania: [Node.js](https://nodejs.org) (LTS) i Windows.
 
-```bash
-git clone https://github.com/TWOJ-LOGIN/beatmesch.git
-cd beatmesch
-npm install
-npm start        # uruchomienie w trybie deweloperskim
-npm run build    # instalator w folderze dist/
-```
 
 ---
 
@@ -75,8 +64,9 @@ BeatMesch jest projektem niezależnym. Nie jest powiązany z YouTube, Spotify, D
 
 ## 📄 Licencja
 
-[MIT](LICENSE) © TWOJE-IMIĘ
+[MIT](LICENSE) © Patryk Wzorek
 
 ---
 
 <p align="center">Zrobione z ❤️ i dużą ilością nawrotów do ostatniej wersji.</p>
+
