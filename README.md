@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-home.png" alt="Ekran główny BeatMesch" width="800">
+  <img src="screenshot-home.png" alt="Ekran główny BeatMesch" width="800">
 </p>
 
 ---
