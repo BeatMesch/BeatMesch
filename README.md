@@ -90,4 +90,4 @@ BeatMesch jest projektem niezależnym. Nie jest powiązany z YouTube, Spotify, D
 
 ## 📄 Licencja
 
-[MIT](LICENSE) © TWOJE-IMIĘ
+[MIT](LICENSE) © BeatMesch
