@@ -1,0 +1,86 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>BeatMesch</title><style>
+html,body{margin:0;background:transparent;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;user-select:none;color:#fff}
+.card{margin:6px;background:rgba(8,8,10,.94);border-radius:29px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);overflow:hidden;box-sizing:border-box;transition:border-radius .25s}
+.card.open{border-radius:24px}
+.row{height:58px;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;-webkit-app-region:drag;box-sizing:border-box}
+.cov{width:42px;height:42px;border-radius:50%;background:#1d1d22 center/cover no-repeat;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.12);cursor:pointer;-webkit-app-region:no-drag}
+.cov.spin{animation:spin 10s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.txt{flex:1;min-width:0;cursor:pointer;-webkit-app-region:no-drag}
+.t{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{font-size:11px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.btns{display:flex;align-items:center;gap:2px;-webkit-app-region:no-drag}
+button{background:transparent;border:0;color:#fff;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;padding:0}
+button:hover{background:rgba(255,255,255,.12)}
+.pp{width:36px;height:36px;background:#fff;color:#000}
+.pp:hover{background:#fff}
+.btns svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.pp svg{width:16px;height:16px}
+.st svg,.vol svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st.on{color:#1ed760}
+.more{max-height:0;opacity:0;overflow:hidden;padding:0 16px;border-top:1px solid transparent;transition:max-height .28s ease,opacity .22s ease,padding .28s ease,border-color .28s}
+.card.open .more{max-height:200px;opacity:1;padding:2px 16px 14px;border-top-color:rgba(255,255,255,.08)}
+.seekrow{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.85;margin-top:10px}
+.seekrow span{width:34px;text-align:center}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.2);outline:0;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;cursor:pointer}
+.ctl{display:flex;align-items:center;gap:8px;margin-top:12px}
+.ctl .st{width:34px;height:34px}
+.vol{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin-left:auto}
+.vol input{flex:1;min-width:0;width:100%}
+.vol .st{width:34px;height:34px;flex:none}
+.st{display:grid;place-items:center}
+.ctl{height:34px}
+.st svg,.vol svg{display:block}
+.vol{height:34px;align-items:center}
+.vol input{margin:0;align-self:center}
+</style></head><body>
+<div class="card" id="card"></div>
+<script>
+const $=id=>document.getElementById(id);
+const ICO={
+ prev:'<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+ next:'<svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>',
+ shuffle:'<svg viewBox="0 0 24 24"><path d="M3 7h3c3 0 4 2 5 5s2 5 5 5h5M3 17h3c1 0 2-.5 3-2M16 4l4 3-4 3M16 14l4 3-4 3M14 7h4M17 7h4"/></svg>',
+ repeat:'<svg viewBox="0 0 24 24"><path d="M4 9V7a2 2 0 0 1 2-2h13M17 2l3 3-3 3M20 15v2a2 2 0 0 1-2 2H5M7 22l-3-3 3-3"/></svg>',
+ heart:'<svg viewBox="0 0 24 24"><path transform="translate(0 -1)" d="M12 21s-7.5-4.6-9.5-9.1C1 8.5 3.1 5 6.6 5c2 0 3.5 1.1 4.4 2.5C11.9 6.1 13.4 5 15.4 5c3.5 0 5.6 3.5 4.1 6.9C17.5 16.4 12 21 12 21z"/></svg>',
+ vol:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>'};
+const card=$('card');
+let built=false,lastCover='',dragging=false;
+function fmt(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function build(){
+ card.innerHTML=`<div class="row"><div class="cov" id="cov"></div><div class="txt" id="txt"><div class="t" id="t">Nic nie gra</div><div class="a" id="a"></div></div>
+  <div class="btns"><button data-c="prev">${ICO.prev}</button><button class="pp" data-c="toggle" id="pp">${ICO.play}</button><button data-c="next">${ICO.next}</button></div></div>
+  <div class="more"><div class="seekrow"><span id="cu">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="du">0:00</span></div>
+  <div class="ctl"><button class="st" data-c="shuffle" id="bsh" title="Losowo">${ICO.shuffle}</button><button class="st" data-c="repeat" id="brp" title="Powtarzaj">${ICO.repeat}</button><button class="st" data-c="like" id="blike" title="Polub">${ICO.heart}</button>
+  <div class="vol"><span class="st">${ICO.vol}</span><input type="range" id="vol" min="0" max="100" value="80"></div></div></div>`;
+ card.querySelectorAll('.btns button,.ctl button').forEach(b=>b.onclick=e=>{e.stopPropagation();nx.islandCmd(b.dataset.c)});
+ const toggleOpen=()=>{const o=card.classList.toggle('open');nx.islandSize(o)};
+ $('cov').onclick=toggleOpen;$('txt').onclick=toggleOpen;
+ const sk=$('seek');
+ sk.onpointerdown=()=>dragging=true;
+ sk.onpointerup=()=>dragging=false;
+ sk.onchange=()=>nx.islandCmd('seek:'+(sk.value/1000));
+ $('vol').oninput=()=>nx.islandCmd('vol:'+($('vol').value/100));
+ built=true;
+}
+nx.onIslandState(d=>{
+ if(!built)build();
+ if(!d){$('t').textContent='Nic nie gra';$('a').textContent='';$('pp').innerHTML=ICO.play;$('cov').style.backgroundImage='';lastCover='';$('cov').classList.remove('spin');return}
+ const cov=$('cov');
+ if(d.cover!==lastCover){lastCover=d.cover;cov.style.backgroundImage=d.cover?`url("${d.cover.replace(/"/g,'%22')}")`:''}
+ cov.classList.toggle('spin',!!d.playing);
+ $('t').textContent=d.title||'';
+ $('a').textContent=d.artist||'';
+ $('pp').innerHTML=d.playing?ICO.pause:ICO.play;
+ $('cu').textContent=fmt(d.pos);
+ $('du').textContent=fmt(d.dur);
+ if(!dragging)$('seek').value=d.dur>0?Math.round(d.pos/d.dur*1000):0;
+ $('bsh').classList.toggle('on',!!d.shuffle);
+ $('brp').classList.toggle('on',!!d.repeat);
+ $('blike').classList.toggle('on',!!d.liked);
+ if(document.activeElement!==$('vol'))$('vol').value=d.vol??80;
+});
+</script></body></html>

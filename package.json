@@ -1,0 +1,62 @@
+{
+  "name": "nexus-music",
+  "productName": "BeatMesch",
+  "version": "1.2.0",
+  "description": "BeatMesch – odtwarzacz muzyki bez reklam",
+  "author": "Nexus",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.0.0",
+    "discord-rpc": "^4.0.1"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "pl.nexus.music",
+    "productName": "BeatMesch",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BeatMesch",
+      "runAfterFinish": true,
+      "language": "1045",
+      "artifactName": "BeatMesch-Instalator-${version}.exe",
+      "uninstallDisplayName": "BeatMesch",
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "pl_PL",
+        "en_US",
+        "de_DE",
+        "fr_FR",
+        "es_ES",
+        "it_IT",
+        "ru_RU",
+        "uk_UA"
+      ]
+    }
+  }
+}
