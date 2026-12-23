@@ -183,7 +183,7 @@ ipcMain.handle('ym', async (_, cmd, arg) => {
     ymHold[slot] = cmd === 'preload';
     wc.setAudioMuted(true);   // wyciszone od pierwszej klatki (także reklamy); odsłaniamy dopiero, gdy gra właściwy utwór
     try { await w.loadURL(`https://music.youtube.com/watch?v=${encodeURIComponent(ymReqs[slot])}`); } catch {}
-    if (cmd === 'load') watchMute(slot);
+    if (cmd === 'load') { watchMute(slot); if (yms[slot]) sinkTo(yms[slot].webContents); }
     return consent() ? { consent: true } : { ok: true };
   }
   if (cmd === 'state' || cmd === 'bstate') {
@@ -205,7 +205,7 @@ ipcMain.handle('ym', async (_, cmd, arg) => {
   if (cmd === 'discard') { ymHold[spare] = false; await stopSlot(spare); wc.setAudioMuted(false); return true; }
   if (cmd === 'swap') {   // gotowy utwór z okna zapasowego staje się bieżącym: odcisz, od początku, graj
     const o = (arg && typeof arg === 'object') ? arg : {};   // vol: głośność startowa 0–100
-    const old = ymCur; ymCur = spare; watchMute(ymCur);
+    const old = ymCur; ymCur = spare; watchMute(ymCur); if (yms[ymCur]) sinkTo(yms[ymCur].webContents);
     ymHold[ymCur] = false;
     const nw = yms[ymCur].webContents;
     const volJs = o.vol != null ? `v.volume = ${Math.max(0, Math.min(1, (Number(o.vol) || 0) / 100))};` : '';
@@ -440,7 +440,22 @@ app.whenReady().then(()=>{
 app.on('will-quit',()=>{globalShortcut.unregisterAll()});
 
 // Wyjście dźwięku: przełączamy urządzenie w oknach YouTube Music (strona ma własne elementy <video>)
+let currentSink='';
+function sinkTo(wc){
+ if(!wc||wc.isDestroyed())return;
+ const js=`document.querySelectorAll('video').forEach(v=>{try{v.setSinkId&&v.setSinkId(${JSON.stringify(currentSink)}).catch(()=>{})}catch(e){}})`;
+ wc.executeJavaScript(js,true).catch(()=>{});
+}
 ipcMain.on('sink',(_,id)=>{
- const js=`document.querySelectorAll('video').forEach(v=>{try{v.setSinkId&&v.setSinkId(${JSON.stringify(id||'')}).catch(()=>{})}catch(e){}})`;
- for(const w of yms){if(w&&!w.isDestroyed())w.webContents.executeJavaScript(js,true).catch(()=>{})}
+ currentSink=String(id||'');
+ for(const w of yms){if(w&&!w.isDestroyed())sinkTo(w.webContents)}
+});
+// Uprawnienia do multimediów: bez nich system nie pokazuje nazw urządzeń Bluetooth
+app.whenReady().then(()=>{
+ const okPerm=perm=>['media','speaker-selection','audioCapture'].includes(perm);
+ for(const ses of [session.defaultSession,session.fromPartition('persist:ytm')]){
+  if(!ses||typeof ses.setPermissionRequestHandler!=='function')continue;
+  ses.setPermissionRequestHandler((wc,perm,cb)=>cb(okPerm(perm)));
+  if(typeof ses.setPermissionCheckHandler==='function')ses.setPermissionCheckHandler((wc,perm)=>okPerm(perm));
+ }
 });
