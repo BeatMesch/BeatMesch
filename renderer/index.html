@@ -341,8 +341,18 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
 .sinkit:hover{background:rgba(255,255,255,.08)}
 .sinkit.on{background:var(--acc);color:#000}
 .sinkic svg{width:18px;height:18px}
-#sinkbtn{width:34px;height:34px;display:grid;place-items:center}
-#sinkbtn svg{width:18px;height:18px}
+#sinkpop{min-width:300px}
+.sinkhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 6px}
+.sinktabs{display:flex;gap:4px;background:rgba(255,255,255,.06);border-radius:999px;padding:3px}
+.sinktab{background:transparent;border:0;color:var(--mut);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer}
+.sinktab.on{background:var(--acc);color:#000}
+.sinkref{background:rgba(255,255,255,.08);border:0;color:var(--tx);padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer}
+.sinkref:hover{background:rgba(255,255,255,.16)}
+.sinklist{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.sinkempty{font-size:12.5px;opacity:.7;padding:8px 4px;line-height:1.4}
+#sinkbtn{width:34px;height:34px;display:grid;place-items:center;padding:0;background:transparent;border:0;color:inherit;border-radius:50%;cursor:pointer}
+#sinkbtn:hover{background:rgba(255,255,255,.1)}
+#sinkbtn svg{width:18px;height:18px;display:block;margin:auto}
 .stab{background:var(--panel);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:9px 22px;font-size:14px;font-weight:700;cursor:pointer}
 .stab.on{background:var(--acc);color:#000;border-color:transparent}
 .dcwrap{max-width:560px;margin:0 auto;width:100%}
@@ -1482,17 +1492,36 @@ function sinkUpdateBtn(){
  b.innerHTML=SINK_ICO[sinkKind(cfg.sinkLabel)];
  b.title=cfg.sinkLabel?'Wyjście: '+cfg.sinkLabel:'Wyjście: domyślne';
 }
+let sinkTab='all';
+function sinkIsBt(label){return /bluetooth|airpods|buds|headset|headphone|earbud|wireless|jabra|bose|sony wh|słuchaw|sluchaw/i.test(label||'')}
+async function sinkLoad(){
+ const listOut=async()=>{try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput')}catch{return []}};
+ let devs=await listOut();
+ // bez zgody nazwy są puste: krótko prosimy o dostęp (bez nagrywania), żeby pojawiły się nazwy urządzeń
+ if(devs.some(d=>!d.label)){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch{}devs=await listOut()}
+ return devs;
+}
+async function sinkRender(){
+ const pop=$('#sinkpop');
+ const devs=await sinkLoad();
+ const all=[{id:'',label:'Domyślne urządzenie'}].concat(devs.map((d,i)=>({id:d.deviceId,label:d.label||('Urządzenie '+(i+1))})));
+ const list=sinkTab==='bt'?all.filter(x=>x.id===''||sinkIsBt(x.label)):all;
+ const noBt=sinkTab==='bt'&&!list.some(x=>x.id!=='');
+ pop.innerHTML=`<div class="sinkhead"><div class="sinktabs"><button class="sinktab${sinkTab==='all'?' on':''}" data-t="all">Wszystkie</button><button class="sinktab${sinkTab==='bt'?' on':''}" data-t="bt">Bluetooth</button></div><button class="sinkref" id="sinkref" title="Odśwież listę">↻ Odśwież</button></div>
+ <div class="sinklist">${list.map(it=>`<button class="sinkit${(cfg.sinkId||'')===it.id?' on':''}" data-id="${esc(it.id)}" data-l="${esc(it.label)}"><span class="sinkic">${SINK_ICO[sinkKind(it.label)]}</span><span>${esc(it.label)}</span></button>`).join('')}</div>
+ ${noBt?'<div class="sinkempty">Brak połączonych urządzeń Bluetooth. Połącz słuchawki w Windows i kliknij Odśwież.</div>':''}`;
+ pop.querySelectorAll('.sinktab').forEach(b=>b.onclick=()=>{sinkTab=b.dataset.t;sinkRender()});
+ $('#sinkref').onclick=()=>sinkRender();
+ pop.querySelectorAll('.sinkit').forEach(x=>x.onclick=()=>{cfg.sinkId=x.dataset.id;cfg.sinkLabel=x.dataset.l;save('cfg',cfg);applySink(cfg.sinkId);sinkUpdateBtn();pop.classList.remove('on')});
+}
 async function sinkToggle(){
  const pop=$('#sinkpop');
  if(pop.classList.contains('on')){pop.classList.remove('on');return}
- let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput')}catch{}
  const r=$('#sinkbtn').getBoundingClientRect();
- pop.style.left=Math.max(8,r.right-260)+'px';
+ pop.style.left=Math.max(8,r.right-300)+'px';
  pop.style.bottom=(innerHeight-r.top+10)+'px';
- const items=[{id:'',label:'Domyślne urządzenie'}].concat(devs.map((d,i)=>({id:d.deviceId,label:d.label||('Urządzenie '+(i+1))})));
- pop.innerHTML=items.map(it=>`<button class="sinkit${(cfg.sinkId||'')===it.id?' on':''}" data-id="${esc(it.id)}" data-l="${esc(it.label)}"><span class="sinkic">${SINK_ICO[sinkKind(it.label)]}</span><span>${esc(it.label)}</span></button>`).join('');
- pop.querySelectorAll('.sinkit').forEach(x=>x.onclick=()=>{cfg.sinkId=x.dataset.id;cfg.sinkLabel=x.dataset.l;save('cfg',cfg);applySink(cfg.sinkId);sinkUpdateBtn();pop.classList.remove('on')});
  pop.classList.add('on');
+ await sinkRender();
 }
 function applyLang(){
  document.documentElement.lang=cfg.lang||'pl';
@@ -2183,6 +2212,7 @@ applyLang();if(cfg.norm)applyNorm();
 nx.islandPrefs({on:cfg.islOn!==false,auto:cfg.islAuto!==false,top:cfg.islTop!==false});
 const spop=document.createElement('div');spop.id='sinkpop';document.body.appendChild(spop);
 $('#sinkbtn').onclick=sinkToggle;
+{const b=$('#sinkbtn'),vr=document.querySelector('#bar .vr');if(b&&vr&&vr.parentElement)vr.parentElement.insertBefore(b,vr.parentElement.firstChild)}
 document.addEventListener('click',e=>{if(!e.target.closest('#sinkpop,#sinkbtn'))$('#sinkpop').classList.remove('on')});
 sinkUpdateBtn();if(cfg.sinkId)applySink(cfg.sinkId);
 render();
